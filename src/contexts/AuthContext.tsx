@@ -227,21 +227,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = async (identifier: string, password: string) => {
     try {
       const normalizedIdentifier = identifier.trim();
-      let emailForSignIn = normalizedIdentifier;
+      const emailForSignIn = normalizedIdentifier;
       const isEmail = normalizedIdentifier.includes('@');
 
       if (!isEmail) {
-        const { data: resolvedEmail, error: resolveError } = await supabase.rpc('get_email_for_username', {
-          p_username: normalizedIdentifier,
+        // Username login runs on the server so e-mails are never exposed to the browser.
+        const { data, error: fnError } = await supabase.functions.invoke('login-with-username', {
+          body: { username: normalizedIdentifier, password },
         });
-
-        if (resolveError) throw resolveError;
-
-        if (!resolvedEmail) {
+        if (fnError || !data?.access_token) {
           throw new Error('Invalid username/email or password');
         }
-
-        emailForSignIn = resolvedEmail;
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+        });
+        if (sessionError) throw sessionError;
+        return { error: null };
       }
 
       const { error } = await supabase.auth.signInWithPassword({

@@ -3,9 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { ParticleBackground } from '@/components/ParticleBackground';
-import { GameBoard } from '@/components/GameBoard';
-import { ParticleCard } from '@/components/ParticleCard';
-import { ScoreDisplay } from '@/components/ScoreDisplay';
+import { GameBoard } from '@/features/board/GameBoard';
+import { ScoreDisplay } from '@/features/game/ScoreDisplay';
+import { CardPicker, PlaceButton } from '@/features/game/TurnControls';
+import { usePlacement } from '@/features/game/usePlacement';
 import { UserBadge } from '@/components/UserBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,13 +22,12 @@ import {
   ParticleCard as ParticleCardType,
   PlacedCard,
   GridPosition,
+  ROUND_TABLE,
   calculateScore,
   createDeck,
-  shuffleDeck,
+  normalizeCard,
   placeCard,
-  rotateCard,
-  advanceGame,
-} from '@/lib/gameLogic';
+} from '@/game';
 
 interface GamePlayer {
   id: string;
@@ -56,7 +56,6 @@ export default function OnlineGame() {
   const [players, setPlayers] = useState<GamePlayer[]>([]);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('A player disconnected.');
   const disconnectCancelInFlightRef = useRef(false);
   const onlinePlayerIdsRef = useRef<Set<string>>(new Set());
@@ -218,7 +217,6 @@ export default function OnlineGame() {
       setMode('cancelled');
       setSession(null);
       setPlayers([]);
-      setSelectedCardId(null);
     }
   }, [session?.status, (session?.game_state as any)?.cancelled, t]);
 
@@ -233,16 +231,19 @@ export default function OnlineGame() {
 
     try {
       const code = generateGameCode();
-      const deck = shuffleDeck(createDeck());
-      const cardsPerRound = { 2: 3, 3: 4, 4: 5 }[maxPlayers] || 3;
-      const centerCards = deck.splice(0, cardsPerRound);
+      const table = ROUND_TABLE[maxPlayers] ?? ROUND_TABLE[2];
+      // Online games have no secret card, so the unused cards are set aside.
+      const deck = createDeck().slice(table.discard);
+      const centerCards = deck.splice(0, table.cards);
 
       const gameStateData = {
         deck: JSON.parse(JSON.stringify(deck)),
         centerCards: JSON.parse(JSON.stringify(centerCards)),
         currentPlayerIndex: 0,
+        firstPlayerIndex: 0,
+        turnInRound: 0,
         round: 1,
-        maxRounds: { 2: 14, 3: 9, 4: 8 }[maxPlayers] || 14,
+        maxRounds: table.rounds,
         phase: 'waiting',
       };
 
@@ -333,39 +334,13 @@ export default function OnlineGame() {
     toast.success(t('online.left'));
   };
 
-  const handleRotateCard = (card: ParticleCardType, degrees: number) => {
-    if (!session || !isMyTurn) return;
-    
-    const rotated = rotateCard(card, degrees);
-    const gameState = session.game_state as any;
-    const newCenterCards = gameState.centerCards.map((c: ParticleCardType) =>
-      c.id === card.id ? rotated : c
-    );
-    const optimisticSession = {
-      ...session,
-      game_state: {
-        ...gameState,
-        centerCards: newCenterCards,
-      },
-    };
-    setSession(optimisticSession);
-    
-    // Update session state
-    supabase.from('game_sessions').update({
-      game_state: { ...gameState, centerCards: newCenterCards },
-    }).eq('id', session.id);
-  };
-
-  const handlePlaceCard = async (position: GridPosition) => {
-    const activeCenterCards: ParticleCardType[] = (session?.game_state as any)?.centerCards || [];
-    const selectedCard = activeCenterCards.find((card) => card.id === selectedCardId) || null;
-
+  const handlePlaceCard = async ({ card: selectedCard, position }: { card: ParticleCardType; position: GridPosition }) => {
     if (!session || !user || !selectedCard || !isMyTurn || !myPlayer) return;
     
     const gameState = session.game_state as any;
     
     // Place the card
-    const newDiagram = placeCard(selectedCard, position, myPlayer.diagram);
+    const newDiagram = placeCard(selectedCard, position, myDiagram);
     const newCenterCards = gameState.centerCards.filter((c: ParticleCardType) => c.id !== selectedCard.id);
     const { score, invalidVertices } = calculateScore(newDiagram);
     
@@ -376,14 +351,20 @@ export default function OnlineGame() {
         score,
       }).eq('id', myPlayer.id);
       
-      // Determine next player and check if round is over
-      const nextPlayerIndex = (currentPlayerIndex + 1) % players.length;
+      // Rulebook turn order: the first player opens the round and also takes
+      // its last card; then the first-player pawn passes clockwise.
+      const firstPlayerIndex = gameState.firstPlayerIndex ?? 0;
+      const turnInRound = (gameState.turnInRound ?? 0) + 1;
       const isRoundOver = newCenterCards.length === 0;
-      
+      const nextFirst = (firstPlayerIndex + 1) % players.length;
+      const nextPlayerIndex = isRoundOver ? nextFirst : (firstPlayerIndex + turnInRound) % players.length;
+
       let newGameState = {
         ...gameState,
         centerCards: newCenterCards,
         currentPlayerIndex: nextPlayerIndex,
+        turnInRound: isRoundOver ? 0 : turnInRound,
+        firstPlayerIndex: isRoundOver ? nextFirst : firstPlayerIndex,
       };
       
       if (isRoundOver) {
@@ -401,7 +382,7 @@ export default function OnlineGame() {
         } else {
           // Start new round - deal new cards
           const deck = [...gameState.deck];
-          const cardsPerRound = { 2: 3, 3: 4, 4: 5 }[players.length] || 3;
+          const cardsPerRound = (ROUND_TABLE[players.length] ?? ROUND_TABLE[2]).cards;
           const newCards: ParticleCardType[] = [];
           for (let i = 0; i < cardsPerRound && deck.length > 0; i++) {
             const card = deck.pop();
@@ -427,7 +408,7 @@ export default function OnlineGame() {
         toast.success(`${players[nextPlayerIndex]?.username}'s turn`);
       }
       
-      setSelectedCardId(null);
+      placement.reset();
     } catch (error: any) {
       toast.error(error.message);
     }
@@ -438,9 +419,9 @@ export default function OnlineGame() {
   const currentPlayerIndex = gameState?.currentPlayerIndex ?? 0;
   const myPlayer = players.find(p => p.user_id === user?.id);
   const isMyTurn = !!myPlayer && myPlayer.player_index === currentPlayerIndex;
-  const selectedCard = (gameState?.centerCards as ParticleCardType[] | undefined)?.find(
-    (card) => card.id === selectedCardId
-  ) || null;
+  const myDiagram: PlacedCard[] = (myPlayer?.diagram || []).map(normalizeCard);
+  const centerCards: ParticleCardType[] = (gameState?.centerCards || []).map(normalizeCard);
+  const placement = usePlacement(myDiagram);
 
   // Show loading state while auth is resolving
   if (authLoading) {
@@ -586,50 +567,32 @@ export default function OnlineGame() {
           {(mode === 'playing' || session?.status === 'playing') && session && (
             <div className="grid lg:grid-cols-[1fr,350px] gap-6 h-[calc(100vh-200px)]">
               <div className="space-y-6 overflow-y-auto">
-                <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base font-display flex items-center justify-between">
-                      <span className="flex items-center gap-2"><Play className="w-4 h-4 text-primary" />{t('online.availableCards')}</span>
-                      <span className={cn('text-sm px-3 py-1 rounded-full', isMyTurn ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground')}>{isMyTurn ? t('online.yourTurn') : t('online.turnPlayer', { name: players[currentPlayerIndex]?.username || 'Player' })}</span>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex gap-4 flex-wrap justify-center">
-                      {gameState?.centerCards?.map((card: ParticleCardType) => (
-                        <ParticleCard 
-                          key={card.id} 
-                          card={card} 
-                          onClick={() => isMyTurn && setSelectedCardId(selectedCardId === card.id ? null : card.id)} 
-                          onRotate={(degrees) => handleRotateCard(card, degrees)}
-                          selected={selectedCard?.id === card.id} 
-                          disabled={!isMyTurn} 
-                          size="xl"
-                          showRotateButton={isMyTurn} 
-                        />
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                  <CardHeader className="pb-3"><CardTitle className="text-lg font-display">{t('online.yourDiagram')}</CardTitle></CardHeader>
-                  <CardContent>
-                    <GameBoard 
-                      diagram={myPlayer?.diagram || []} 
-                      onCellClick={handlePlaceCard}
-                      canPlace={isMyTurn && !!selectedCard} 
-                      highlightValidPositions={isMyTurn && !!selectedCard} 
-                      size="xl"
-                    />
-                  </CardContent>
-                </Card>
+                <CardPicker
+                  title={isMyTurn ? t('online.yourTurn') : t('online.turnPlayer', { name: players[currentPlayerIndex]?.username || 'Player' })}
+                  cards={centerCards}
+                  placement={placement}
+                  disabled={!isMyTurn}
+                  hint={t('online.turnPlayer', { name: players[currentPlayerIndex]?.username || 'Player' })}
+                />
+                <section className="tq-surface space-y-3 p-4">
+                  <h2 className="text-lg">{t('online.yourDiagram')}</h2>
+                  <GameBoard
+                    diagram={myDiagram}
+                    legalCells={isMyTurn ? placement.legalCells : []}
+                    onCellClick={placement.chooseCell}
+                    ghost={isMyTurn ? placement.ghost : null}
+                    minHeight={320}
+                  />
+                  {isMyTurn && <PlaceButton placement={placement} onPlace={handlePlaceCard} />}
+                </section>
               </div>
               <div className="space-y-4 overflow-y-auto">
                 {players.map((player, index) => {
-                  const { score, validVertices, invalidVertices, loops } = calculateScore(player.diagram || []);
+                  const breakdown = calculateScore((player.diagram || []).map(normalizeCard));
                   return (
                     <Card key={player.id} className={cn('bg-card/80 backdrop-blur-sm transition-all', index === currentPlayerIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border/50', player.user_id === user?.id && 'bg-primary/5')}>
                       <CardHeader className="pb-2"><CardTitle className={cn('text-lg font-display flex items-center justify-between', index === currentPlayerIndex && 'text-primary')}><span className="flex items-center gap-2"><Users className="w-4 h-4" />{player.username}{player.user_id === user?.id && <span className="text-xs text-muted-foreground">{t('common.you')}</span>}</span>{index === currentPlayerIndex && <span className="text-xs bg-primary/20 px-2 py-1 rounded-full">{t('common.playing')}</span>}</CardTitle></CardHeader>
-                      <CardContent><ScoreDisplay score={score} validVertices={validVertices} invalidVertices={invalidVertices} loops={loops} /></CardContent>
+                      <CardContent><ScoreDisplay breakdown={breakdown} /></CardContent>
                     </Card>
                   );
                 })}

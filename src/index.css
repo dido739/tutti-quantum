@@ -1,105 +1,112 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Tutti Quantum Design System - Inspired by particle physics and CERN visualizations */
+/*
+ * Tutti Quantum design system.
+ * The palette follows the printed board game: indigo gluons, sky-blue quarks,
+ * coral electrons, teal photons and yellow Higgs bosons on a soft lavender
+ * paper (light theme) or a deep indigo night sky (dark theme).
+ */
 
 @layer base {
   :root {
-    /* Core backgrounds - Deep space navy */
-    --background: 222 47% 6%;
-    --foreground: 180 100% 95%;
+    /* Brand palette (same in both themes) */
+    --tq-indigo: 242 49% 35%;
+    --tq-blue: 224 59% 45%;
+    --tq-sky: 196 84% 60%;
+    --tq-teal: 176 100% 33%;
+    --tq-yellow: 48 100% 56%;
+    --tq-coral: 355 83% 62%;
+    --tq-pink: 352 85% 82%;
 
-    /* Cards with subtle glow */
-    --card: 222 40% 10%;
-    --card-foreground: 180 100% 95%;
+    /* Particle colours used by the cards */
+    --particle-quark: var(--tq-blue);
+    --particle-quark-light: var(--tq-sky);
+    --particle-electron: var(--tq-coral);
+    --particle-electron-light: var(--tq-pink);
+    --particle-gluon: var(--tq-indigo);
+    --particle-photon: var(--tq-teal);
+    --particle-higgs: var(--tq-yellow);
 
-    --popover: 222 40% 12%;
-    --popover-foreground: 180 100% 95%;
-
-    /* Primary - Vibrant Cyan/Teal (Tutti Quantum signature) */
-    --primary: 180 100% 45%;
-    --primary-foreground: 222 47% 6%;
-
-    /* Secondary - Deep purple for contrast */
-    --secondary: 260 60% 25%;
-    --secondary-foreground: 180 100% 95%;
-
-    /* Muted tones */
-    --muted: 222 40% 15%;
-    --muted-foreground: 180 30% 60%;
-
-    /* Accent - Electric magenta */
-    --accent: 320 100% 55%;
+    /* Light theme: lavender paper like the rulebook */
+    --background: 240 33% 96%;
+    --foreground: 242 45% 22%;
+    --card: 0 0% 100%;
+    --card-foreground: 242 45% 22%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 242 45% 22%;
+    --primary: 242 49% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 176 60% 92%;
+    --secondary-foreground: 176 100% 20%;
+    --muted: 240 25% 92%;
+    --muted-foreground: 242 15% 45%;
+    --accent: 355 83% 62%;
     --accent-foreground: 0 0% 100%;
-
-    /* Destructive */
-    --destructive: 0 85% 55%;
+    --destructive: 355 75% 50%;
     --destructive-foreground: 0 0% 100%;
+    --success: 152 60% 36%;
+    --border: 240 22% 86%;
+    --input: 240 22% 86%;
+    --ring: 242 49% 45%;
+    --radius: 1rem;
 
-    /* Borders and inputs */
-    --border: 180 50% 20%;
-    --input: 222 40% 15%;
-    --ring: 180 100% 45%;
+    --hero-from: 242 49% 35%;
+    --hero-to: 176 70% 40%;
+    --board: 240 40% 99%;
+    --board-dot: 242 30% 80%;
+    --shadow-color: 242 45% 22%;
 
-    --radius: 0.75rem;
-
-    /* Particle Colors - for game cards */
-    --particle-quark: 210 100% 55%;
-    --particle-antiquark: 210 100% 35%;
-    --particle-electron: 320 100% 55%;
-    --particle-positron: 320 80% 65%;
-    --particle-photon: 50 100% 55%;
-    --particle-gluon: 25 100% 55%;
-    --particle-higgs: 140 70% 45%;
-
-    /* Glows and effects */
-    --glow-primary: 0 0 30px hsl(180 100% 45% / 0.5);
-    --glow-accent: 0 0 30px hsl(320 100% 55% / 0.5);
-    --glow-success: 0 0 20px hsl(140 70% 45% / 0.4);
-    --glow-warning: 0 0 20px hsl(50 100% 55% / 0.4);
-
-    /* Sidebar */
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 180 100% 95%;
-    --sidebar-primary: 180 100% 45%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 260 60% 25%;
-    --sidebar-accent-foreground: 180 100% 95%;
-    --sidebar-border: 180 50% 15%;
-    --sidebar-ring: 180 100% 45%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 242 45% 22%;
+    --sidebar-primary: 242 49% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 25% 94%;
+    --sidebar-accent-foreground: 242 45% 22%;
+    --sidebar-border: 240 22% 86%;
+    --sidebar-ring: 242 49% 45%;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 180 100% 95%;
-    --card: 222 40% 10%;
-    --card-foreground: 180 100% 95%;
-    --popover: 222 40% 12%;
-    --popover-foreground: 180 100% 95%;
-    --primary: 180 100% 45%;
-    --primary-foreground: 222 47% 6%;
-    --secondary: 260 60% 25%;
-    --secondary-foreground: 180 100% 95%;
-    --muted: 222 40% 15%;
-    --muted-foreground: 180 30% 60%;
-    --accent: 320 100% 55%;
+    /* Dark theme: indigo night sky */
+    --background: 240 45% 8%;
+    --foreground: 240 33% 95%;
+    --card: 240 40% 13%;
+    --card-foreground: 240 33% 95%;
+    --popover: 240 40% 14%;
+    --popover-foreground: 240 33% 95%;
+    --primary: 176 75% 45%;
+    --primary-foreground: 240 45% 8%;
+    --secondary: 242 40% 22%;
+    --secondary-foreground: 240 33% 95%;
+    --muted: 240 35% 18%;
+    --muted-foreground: 240 20% 70%;
+    --accent: 355 83% 64%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 85% 55%;
+    --destructive: 355 75% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 180 50% 20%;
-    --input: 222 40% 15%;
-    --ring: 180 100% 45%;
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 180 100% 95%;
-    --sidebar-primary: 180 100% 45%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 260 60% 25%;
-    --sidebar-accent-foreground: 180 100% 95%;
-    --sidebar-border: 180 50% 15%;
-    --sidebar-ring: 180 100% 45%;
+    --success: 152 55% 48%;
+    --border: 240 30% 22%;
+    --input: 240 30% 22%;
+    --ring: 176 75% 45%;
+
+    --hero-from: 242 55% 22%;
+    --hero-to: 176 80% 22%;
+    --board: 240 42% 11%;
+    --board-dot: 240 30% 28%;
+    --shadow-color: 240 60% 3%;
+
+    --sidebar-background: 240 40% 10%;
+    --sidebar-foreground: 240 33% 95%;
+    --sidebar-primary: 176 75% 45%;
+    --sidebar-primary-foreground: 240 45% 8%;
+    --sidebar-accent: 240 35% 18%;
+    --sidebar-accent-foreground: 240 33% 95%;
+    --sidebar-border: 240 30% 22%;
+    --sidebar-ring: 176 75% 45%;
   }
 }
 
@@ -108,157 +115,89 @@
     @apply border-border;
   }
 
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Orbitron', sans-serif;
-    @apply font-bold tracking-wide;
+    @apply font-display font-bold tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
 @layer components {
-  /* Neon glow text effect */
+  /* Gradient band used by the original game (indigo to teal) */
+  .tq-hero {
+    background: linear-gradient(160deg, hsl(var(--hero-from)) 0%, hsl(var(--hero-to)) 100%);
+  }
+
+  .tq-surface {
+    @apply rounded-2xl border bg-card text-card-foreground;
+    box-shadow: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 8px 24px -12px hsl(var(--shadow-color) / 0.18);
+  }
+
+  /* Text accents (kept for existing pages, now subtle instead of neon) */
   .text-glow {
-    text-shadow: 0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--primary)), 0 0 40px hsl(var(--primary) / 0.5);
+    @apply text-primary;
   }
 
   .text-glow-accent {
-    text-shadow: 0 0 10px hsl(var(--accent)), 0 0 20px hsl(var(--accent)), 0 0 40px hsl(var(--accent) / 0.5);
+    @apply text-accent;
   }
 
-  /* Card glow effect */
   .card-glow {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3), inset 0 0 20px hsl(var(--primary) / 0.1);
+    box-shadow: 0 10px 30px -12px hsl(var(--primary) / 0.45);
   }
 
   .card-glow-accent {
-    box-shadow: 0 0 20px hsl(var(--accent) / 0.3), inset 0 0 20px hsl(var(--accent) / 0.1);
+    box-shadow: 0 10px 30px -12px hsl(var(--accent) / 0.45);
   }
 
-  /* Particle card styles */
-  .particle-card {
-    @apply relative rounded-lg overflow-hidden transition-all duration-300;
-    border: 2px solid transparent;
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(222 40% 8%) 100%);
+  /* Dotted board background */
+  .tq-board {
+    background-color: hsl(var(--board));
+    background-image: radial-gradient(hsl(var(--board-dot)) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 
-  .particle-card:hover {
-    transform: translateY(-2px) scale(1.02);
-  }
-
-  .particle-card.quark {
-    border-color: hsl(var(--particle-quark));
-    box-shadow: 0 0 15px hsl(var(--particle-quark) / 0.4);
-  }
-
-  .particle-card.antiquark {
-    border-color: hsl(var(--particle-antiquark));
-    box-shadow: 0 0 15px hsl(var(--particle-antiquark) / 0.4);
-  }
-
-  .particle-card.electron {
-    border-color: hsl(var(--particle-electron));
-    box-shadow: 0 0 15px hsl(var(--particle-electron) / 0.4);
-  }
-
-  .particle-card.positron {
-    border-color: hsl(var(--particle-positron));
-    box-shadow: 0 0 15px hsl(var(--particle-positron) / 0.4);
-  }
-
-  .particle-card.photon {
-    border-color: hsl(var(--particle-photon));
-    box-shadow: 0 0 15px hsl(var(--particle-photon) / 0.4);
-  }
-
-  .particle-card.gluon {
-    border-color: hsl(var(--particle-gluon));
-    box-shadow: 0 0 15px hsl(var(--particle-gluon) / 0.4);
-  }
-
-  .particle-card.higgs {
-    border-color: hsl(var(--particle-higgs));
-    box-shadow: 0 0 15px hsl(var(--particle-higgs) / 0.4);
-  }
-
-  /* Game board grid */
-  .game-grid {
-    display: grid;
-    gap: 4px;
-    background: linear-gradient(135deg, hsl(222 40% 8%) 0%, hsl(222 47% 4%) 100%);
-    @apply rounded-xl p-4;
-    box-shadow: inset 0 0 30px hsl(var(--primary) / 0.1);
-  }
-
-  /* Animated background particles */
-  .particles-bg {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .particles-bg::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: 
-      radial-gradient(circle at 20% 30%, hsl(var(--primary) / 0.1) 0%, transparent 50%),
-      radial-gradient(circle at 80% 70%, hsl(var(--accent) / 0.1) 0%, transparent 50%),
-      radial-gradient(circle at 50% 50%, hsl(var(--secondary) / 0.05) 0%, transparent 70%);
-    animation: pulseBackground 8s ease-in-out infinite;
-  }
-
-  @keyframes pulseBackground {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 1; }
-  }
-
-  /* Score badge */
   .score-badge {
-    @apply inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-bold;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(180 100% 35%) 100%);
-    color: hsl(var(--primary-foreground));
-    box-shadow: 0 0 15px hsl(var(--primary) / 0.5);
+    @apply inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-bold bg-primary text-primary-foreground;
   }
 
   .score-badge.negative {
-    background: linear-gradient(135deg, hsl(var(--destructive)) 0%, hsl(0 85% 45%) 100%);
-    box-shadow: 0 0 15px hsl(var(--destructive) / 0.5);
+    @apply bg-destructive text-destructive-foreground;
   }
 
-  /* Menu button hover effect */
   .menu-button {
-    @apply relative overflow-hidden;
+    @apply relative overflow-hidden transition-transform duration-200;
   }
 
-  .menu-button::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent 0%, hsl(var(--primary) / 0.2) 50%, transparent 100%);
-    transform: translateX(-100%);
-    transition: transform 0.5s ease;
-  }
-
-  .menu-button:hover::before {
-    transform: translateX(100%);
+  .menu-button:hover {
+    transform: translateY(-2px);
   }
 }
 
 /* Animations */
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px hsl(var(--primary) / 0.3); }
-  50% { box-shadow: 0 0 40px hsl(var(--primary) / 0.6); }
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.35); }
+  50% { box-shadow: 0 0 0 10px hsl(var(--primary) / 0); }
 }
 
 @keyframes spin-slow {
@@ -266,14 +205,38 @@
   to { transform: rotate(360deg); }
 }
 
-.animate-float {
-  animation: float 3s ease-in-out infinite;
+@keyframes card-drop {
+  from { opacity: 0; transform: translateY(-14px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+@keyframes vertex-pop {
+  0% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
-.animate-spin-slow {
-  animation: spin-slow 20s linear infinite;
+.animate-float { animation: float 4s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-spin-slow { animation: spin-slow 30s linear infinite; }
+.animate-card-drop { animation: card-drop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-vertex-pop { animation: vertex-pop 0.45s ease-out both; transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes demo-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.tq-overline {
+  text-decoration: overline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.1em;
 }

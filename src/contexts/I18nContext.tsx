@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export type Language = 'en' | 'bg';
 
@@ -374,19 +374,31 @@ interface I18nContextType {
   language: Language;
   setLanguage: (language: Language) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  /** Inline translation for component-local copy: tr('Play', 'Играй'). */
+  tr: (en: string, bg: string) => string;
 }
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem('tutti_language');
-    return saved === 'bg' ? 'bg' : 'en';
+    // Bulgarian is the default: the project is presented to a Bulgarian jury.
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem('tutti_language');
+    } catch {
+      /* storage unavailable */
+    }
+    return saved === 'en' ? 'en' : 'bg';
   });
 
   const setLanguage = (next: Language) => {
     setLanguageState(next);
-    localStorage.setItem('tutti_language', next);
+    try {
+      localStorage.setItem('tutti_language', next);
+    } catch {
+      /* storage unavailable */
+    }
   };
 
   const t = (key: string, vars?: Record<string, string | number>): string => {
@@ -398,7 +410,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }, base);
   };
 
-  const value = useMemo(() => ({ language, setLanguage, t }), [language]);
+  const tr = (en: string, bg: string) => (language === 'bg' ? bg : en);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(() => ({ language, setLanguage, t, tr }), [language]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

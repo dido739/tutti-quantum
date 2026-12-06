@@ -197,6 +197,20 @@ export type Database = {
         Returns: string | null
       }
       generate_game_code: { Args: never; Returns: string }
+      current_user_is_admin: { Args: never; Returns: boolean }
+      admin_set_profile_badge: {
+        Args: { p_user_id: string; p_badge_type: string }
+        Returns: undefined
+      }
+      admin_set_profile_badges: {
+        Args: { p_user_id: string; p_badge_types?: string[] }
+        Returns: undefined
+      }
+      admin_set_user_ban: {
+        Args: { p_user_id: string; p_is_banned: boolean; p_reason?: string | null }
+        Returns: undefined
+      }
+      admin_delete_user: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

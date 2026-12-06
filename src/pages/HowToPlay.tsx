@@ -1,458 +1,253 @@
 import { Link } from 'react-router-dom';
-import { ParticleBackground } from '@/components/ParticleBackground';
-import { useI18n } from '@/contexts/I18nContext';
+import { ArrowLeft, ArrowRight, HeartHandshake, Repeat, Star, Swords, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useI18n } from '@/contexts/I18nContext';
 import {
-  ArrowLeft,
-  BookOpen,
-  Atom,
-  Zap,
-  Target,
-  Trophy,
-  ArrowRight,
-  CircleDot,
-  Waves,
-  Sparkles,
-  Circle,
-} from 'lucide-react';
+  ATOM_DIAGRAM,
+  COOP_RATINGS,
+  PARTICLES,
+  PARTICLE_TYPES,
+  ROUND_TABLE,
+  VERTEX_RULES,
+  createCard,
+  ringOf,
+  vertexOf,
+  vertexExample,
+  type MissionId,
+} from '@/game';
+import { GameBoard } from '@/features/board/GameBoard';
+import { CardArt } from '@/features/cards/CardArt';
+import { PhysicsText } from '@/features/cards/PhysicsText';
+import { MISSION_TEXT } from '@/features/game/missions';
+import { AnimatedDemo } from '@/features/tutorial/AnimatedDemo';
+
+const PARTICLE_TEXT = {
+  quark: ['Matter particles inside protons and neutrons. Their arrow shows the flow of charge (quark or antiquark).', 'Частици на материята в протоните и неутроните. Стрелката показва потока на заряда (кварк или антикварк).'],
+  electron: ['The light charged particle around every atom. The arrow tells an electron (e⁻) from a positron (e⁺).', 'Леката заредена частица около всеки атом. Стрелката различава електрон (e⁻) от позитрон (e⁺).'],
+  gluon: ['Carries the strong force that glues quarks together. Gluons also interact with each other.', 'Пренася силното взаимодействие, което „лепи“ кварките. Глуоните взаимодействат и помежду си.'],
+  photon: ['The particle of light. It carries the electromagnetic force between charged particles.', 'Частицата на светлината. Пренася електромагнитната сила между заредените частици.'],
+  higgs: ['Gives mass to quarks and electrons. Discovered at CERN in 2012 – the rarest card.', 'Дава маса на кварките и електроните. Открит в CERN през 2012 г. – най-рядката карта.'],
+} as const;
+
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-20 space-y-4">
+      <h2 className="text-2xl md:text-3xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export default function HowToPlay() {
-  const { t, language } = useI18n();
-
-  const copy = language === 'bg'
-    ? {
-        welcomeTitle: 'Добре дошли в Tutti Quantum',
-        intro:
-          'Tutti Quantum е стратегическа игра с карти, вдъхновена от диаграмите на Файнман. Комбинирай частици и изграждай валидни взаимодействия, за да печелиш точки.',
-        goalTitle: 'Цел',
-        goalText:
-          'Изгради най-добрата диаграма, като свързваш карти и създаваш валидни върхове според правилата на физиката.',
-        winTitle: 'Как се печели',
-        winText:
-          'Печелиш точки за валидни комбинации от 3 частици. Невалидните комбинации отнемат точки.',
-        flowTitle: 'Ход на играта',
-        flowSteps: [
-          'В началото на всеки рунд в центъра се отварят карти, от които всички играчи избират.',
-          'В своя ход избери карта и я завърти, ако е нужно.',
-          'Постави картата до вече поставените карти в твоята диаграма.',
-          'Когато три линии се срещнат в една точка, се образува връх.',
-          'След последния рунд печели играчът с най-много точки.',
-        ],
-        particlesTitle: 'Петте типа частици',
-        particlesIntro:
-          'Всеки тип частица има различна честота и роля в комбинациите за точки.',
-        particles: [
-          {
-            name: 'Кварки (q)',
-            count: '13 карти в тестето',
-            text: 'Частици на материята. Участват в силни и електромагнитни взаимодействия.',
-            color: 'particle-quark',
-            icon: 'quark',
-          },
-          {
-            name: 'Електрони (e⁻)',
-            count: '8 карти в тестето',
-            text: 'Лептони, които взаимодействат основно чрез фотони и могат да се свържат с Хигс.',
-            color: 'particle-electron',
-            icon: 'electron',
-          },
-          {
-            name: 'Фотони (γ)',
-            count: '7 карти в тестето',
-            text: 'Преносители на електромагнитната сила. Свързват заредени частици.',
-            color: 'particle-photon',
-            icon: 'photon',
-          },
-          {
-            name: 'Глуони (g)',
-            count: '12 карти в тестето',
-            text: 'Преносители на силната ядрена сила. Могат да взаимодействат и помежду си.',
-            color: 'particle-gluon',
-            icon: 'gluon',
-          },
-          {
-            name: 'Хигс бозон (H)',
-            count: '4 карти в тестето (редки)',
-            text: 'Рядка частица с висока стойност за точки в специфични комбинации.',
-            color: 'particle-higgs',
-            icon: 'higgs',
-          },
-        ],
-        verticesTitle: 'Валидни върхове',
-        verticesIntro:
-          'Връх се получава, когато точно 3 линии частици се срещнат в една точка.',
-        commonTitle: 'Чести върхове (2 точки)',
-        common: ['Quark + Quark + Gluon', 'Electron + Electron + Photon', 'Quark + Antiquark + Photon'],
-        rareTitle: 'Редки върхове (3 точки)',
-        rare: ['Gluon + Gluon + Gluon', 'Quark + Antiquark + Gluon'],
-        higgsTitle: 'Хигс върхове (4 точки)',
-        higgs: ['Quark + Antiquark + Higgs', 'Electron + Positron + Higgs'],
-        legendaryTitle: 'Легендарен връх (6 точки)',
-        legendary: 'Higgs + Higgs + Higgs',
-        invalidTitle: '⚠️ Невалиден връх (-1 точка)',
-        invalidText:
-          'Всяка комбинация от 3 частици извън валидните списъци е невалидна и отнема 1 точка.',
-        scoringTitle: 'Система за точки',
-        scoringValid: 'Валидни върхове',
-        scoringValidText: 'Точки според рядкостта на комбинацията (+2 до +6).',
-        scoringInvalid: 'Невалидни върхове',
-        scoringInvalidText: 'Наказание от -1 точка за физически невъзможни комбинации.',
-        scoringLoops: 'Затворени цикли',
-        scoringLoopsText: 'Бонус за затворени връзки в диаграмата.',
-        scoringSecret: 'Тайна карта',
-        scoringSecretText: 'В края всеки играч добавя тайната си карта за финални точки.',
-        playerVariants: 'Варианти според броя играчи',
-        players2: '2 играчи · 3 карти/рунд · 14 рунда',
-        players3: '3 играчи · 4 карти/рунд · 9 рунда',
-        players4: '4 играчи · 5 карти/рунд · 8 рунда',
-        cta: 'Готов ли си за игра?',
-      }
-    : {
-        welcomeTitle: 'Welcome to Tutti Quantum',
-        intro:
-          'Tutti Quantum is a strategic card game inspired by Feynman diagrams. Combine particles and build valid interactions to score points.',
-        goalTitle: 'Goal',
-        goalText:
-          'Build the strongest diagram by connecting cards and creating valid vertices based on physics rules.',
-        winTitle: 'How to Win',
-        winText:
-          'Score points for valid 3-particle combinations. Invalid combinations reduce your score.',
-        flowTitle: 'Game Flow',
-        flowSteps: [
-          'At the start of each round, cards appear in the center for all players to choose from.',
-          'On your turn, choose a card and rotate it if needed.',
-          'Place the card adjacent to your existing diagram.',
-          'When three lines meet at one point, a vertex is formed.',
-          'After the last round, the highest score wins.',
-        ],
-        particlesTitle: 'The Five Particle Types',
-        particlesIntro: 'Each particle type has a different frequency and role in scoring combinations.',
-        particles: [
-          {
-            name: 'Quarks (q)',
-            count: '13 cards in deck',
-            text: 'Matter particles used in strong and electromagnetic interactions.',
-            color: 'particle-quark',
-            icon: 'quark',
-          },
-          {
-            name: 'Electrons (e⁻)',
-            count: '8 cards in deck',
-            text: 'Leptons that interact mainly via photons and can couple to Higgs.',
-            color: 'particle-electron',
-            icon: 'electron',
-          },
-          {
-            name: 'Photons (γ)',
-            count: '7 cards in deck',
-            text: 'Carriers of the electromagnetic force connecting charged particles.',
-            color: 'particle-photon',
-            icon: 'photon',
-          },
-          {
-            name: 'Gluons (g)',
-            count: '12 cards in deck',
-            text: 'Carriers of the strong force that can also interact with each other.',
-            color: 'particle-gluon',
-            icon: 'gluon',
-          },
-          {
-            name: 'Higgs Boson (H)',
-            count: '4 cards in deck (rare)',
-            text: 'Rare particle with high-value scoring combinations.',
-            color: 'particle-higgs',
-            icon: 'higgs',
-          },
-        ],
-        verticesTitle: 'Valid Vertex Combinations',
-        verticesIntro: 'A vertex forms when exactly 3 particle lines meet at one point.',
-        commonTitle: 'Common Vertices (2 points)',
-        common: ['Quark + Quark + Gluon', 'Electron + Electron + Photon', 'Quark + Antiquark + Photon'],
-        rareTitle: 'Rare Vertices (3 points)',
-        rare: ['Gluon + Gluon + Gluon', 'Quark + Antiquark + Gluon'],
-        higgsTitle: 'Higgs Vertices (4 points)',
-        higgs: ['Quark + Antiquark + Higgs', 'Electron + Positron + Higgs'],
-        legendaryTitle: 'Legendary Vertex (6 points)',
-        legendary: 'Higgs + Higgs + Higgs',
-        invalidTitle: '⚠️ Invalid Vertex (-1 point)',
-        invalidText:
-          'Any 3-particle combination outside the valid lists is invalid and subtracts 1 point.',
-        scoringTitle: 'Scoring System',
-        scoringValid: 'Valid Vertices',
-        scoringValidText: 'Points based on combination rarity (+2 to +6).',
-        scoringInvalid: 'Invalid Vertices',
-        scoringInvalidText: 'Penalty of -1 point for impossible combinations.',
-        scoringLoops: 'Closed Loops',
-        scoringLoopsText: 'Bonus for closed paths in your diagram.',
-        scoringSecret: 'Secret Card',
-        scoringSecretText: 'At the end, each player adds their secret card for final points.',
-        playerVariants: 'Player Count Variations',
-        players2: '2 players · 3 cards/round · 14 rounds',
-        players3: '3 players · 4 cards/round · 9 rounds',
-        players4: '4 players · 5 cards/round · 8 rounds',
-        cta: 'Ready to Play?',
-      };
-
-  const renderParticleIcon = (icon: string, colorClass: string) => {
-    if (icon === 'quark') return <CircleDot className={`w-6 h-6 ${colorClass}`} />;
-    if (icon === 'electron') return <Circle className={`w-6 h-6 ${colorClass}`} />;
-    if (icon === 'photon') return <Waves className={`w-6 h-6 ${colorClass}`} />;
-    if (icon === 'gluon') return <Zap className={`w-6 h-6 ${colorClass}`} />;
-    return <Sparkles className={`w-6 h-6 ${colorClass}`} />;
-  };
-
-  const particleClasses = {
-    'particle-quark': {
-      box: 'border-particle-quark/30 bg-particle-quark/5',
-      iconWrap: 'bg-particle-quark/20',
-      text: 'text-particle-quark',
-    },
-    'particle-electron': {
-      box: 'border-particle-electron/30 bg-particle-electron/5',
-      iconWrap: 'bg-particle-electron/20',
-      text: 'text-particle-electron',
-    },
-    'particle-photon': {
-      box: 'border-particle-photon/30 bg-particle-photon/5',
-      iconWrap: 'bg-particle-photon/20',
-      text: 'text-particle-photon',
-    },
-    'particle-gluon': {
-      box: 'border-particle-gluon/30 bg-particle-gluon/5',
-      iconWrap: 'bg-particle-gluon/20',
-      text: 'text-particle-gluon',
-    },
-    'particle-higgs': {
-      box: 'border-particle-higgs/30 bg-particle-higgs/5',
-      iconWrap: 'bg-particle-higgs/20',
-      text: 'text-particle-higgs',
-    },
-  } as const;
+  const { language, tr } = useI18n();
+  const lang = language === 'bg' ? 1 : 0;
 
   return (
-    <div className="min-h-screen relative">
-      <ParticleBackground />
-
-      <div className="relative z-10">
-        <header className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-20">
-          <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+    <div className="min-h-screen">
+      <header className="tq-hero text-white">
+        <div className="container mx-auto px-4 py-10 md:py-14 md:pr-56">
+          <Button asChild variant="ghost" size="sm" className="mb-6 text-white hover:bg-white/10 hover:text-white">
             <Link to="/">
-              <Button variant="ghost" size="sm" className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                {t('howToPlay.backHome')}
-              </Button>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              {tr('Home', 'Начало')}
             </Link>
-            <h1 className="font-display text-xl text-primary flex items-center gap-2">
-              <BookOpen className="w-5 h-5" />
-              {t('howToPlay.title')}
-            </h1>
-            <div className="w-24" />
-          </div>
-        </header>
-
-        <div className="container mx-auto px-4 py-8 max-w-4xl">
-          <Tabs defaultValue="basics" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4 bg-muted/50">
-              <TabsTrigger value="basics">{t('howToPlay.tab.basics')}</TabsTrigger>
-              <TabsTrigger value="particles">{t('howToPlay.tab.particles')}</TabsTrigger>
-              <TabsTrigger value="vertices">{t('howToPlay.tab.vertices')}</TabsTrigger>
-              <TabsTrigger value="scoring">{t('howToPlay.tab.scoring')}</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="basics" className="space-y-6">
-              <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                <CardHeader>
-                  <CardTitle className="font-display text-2xl flex items-center gap-3">
-                    <Atom className="w-8 h-8 text-primary" />
-                    {copy.welcomeTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-lg text-muted-foreground">{copy.intro}</p>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
-                      <h3 className="font-display font-bold mb-2 flex items-center gap-2">
-                        <Target className="w-5 h-5 text-primary" />
-                        {copy.goalTitle}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">{copy.goalText}</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
-                      <h3 className="font-display font-bold mb-2 flex items-center gap-2">
-                        <Zap className="w-5 h-5 text-accent" />
-                        {copy.winTitle}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">{copy.winText}</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="font-display text-xl font-bold">{copy.flowTitle}</h3>
-                    <div className="space-y-3">
-                      {copy.flowSteps.map((text, index) => (
-                        <div key={index + 1} className="flex items-start gap-3">
-                          <span className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold shrink-0">
-                            {index + 1}
-                          </span>
-                          <p className="text-muted-foreground pt-1">{text}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="particles" className="space-y-6">
-              <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                <CardHeader>
-                  <CardTitle className="font-display text-2xl flex items-center gap-3">
-                    <Sparkles className="w-8 h-8 text-primary" />
-                    {copy.particlesTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-muted-foreground">{copy.particlesIntro}</p>
-
-                  <div className="grid gap-4">
-                    {copy.particles.map((particle) => {
-                      const colorKey = particle.color as keyof typeof particleClasses;
-                      return (
-                      <div key={particle.name} className={`p-4 rounded-lg border-2 ${particleClasses[colorKey].box}`}>
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className={`w-12 h-12 rounded-full ${particleClasses[colorKey].iconWrap} flex items-center justify-center`}>
-                            {renderParticleIcon(particle.icon, particleClasses[colorKey].text)}
-                          </div>
-                          <div>
-                            <h3 className={`font-display font-bold ${particleClasses[colorKey].text}`}>{particle.name}</h3>
-                            <p className="text-sm text-muted-foreground">{particle.count}</p>
-                          </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground">{particle.text}</p>
-                      </div>
-                    )})}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="vertices" className="space-y-6">
-              <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                <CardHeader>
-                  <CardTitle className="font-display text-2xl flex items-center gap-3">
-                    <ArrowRight className="w-8 h-8 text-primary" />
-                    {copy.verticesTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-muted-foreground">{copy.verticesIntro}</p>
-
-                  <div className="space-y-4">
-                    <h3 className="font-display text-lg font-bold text-green-400">{copy.commonTitle}</h3>
-                    <div className="grid md:grid-cols-2 gap-3">
-                      {copy.common.map((item) => (
-                        <div key={item} className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
-                          <p className="font-mono text-sm">{item}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="font-display text-lg font-bold text-yellow-400">{copy.rareTitle}</h3>
-                    <div className="grid md:grid-cols-2 gap-3">
-                      {copy.rare.map((item) => (
-                        <div key={item} className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                          <p className="font-mono text-sm">{item}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="font-display text-lg font-bold text-purple-400">{copy.higgsTitle}</h3>
-                    <div className="grid md:grid-cols-2 gap-3">
-                      {copy.higgs.map((item) => (
-                        <div key={item} className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                          <p className="font-mono text-sm">{item}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="font-display text-lg font-bold text-particle-higgs">{copy.legendaryTitle}</h3>
-                    <div className="p-3 rounded-lg bg-particle-higgs/10 border border-particle-higgs/20">
-                      <p className="font-mono text-sm">{copy.legendary}</p>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20">
-                    <h3 className="font-display font-bold text-red-400 mb-2">{copy.invalidTitle}</h3>
-                    <p className="text-sm text-muted-foreground">{copy.invalidText}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="scoring" className="space-y-6">
-              <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
-                <CardHeader>
-                  <CardTitle className="font-display text-2xl flex items-center gap-3">
-                    <Trophy className="w-8 h-8 text-primary" />
-                    {copy.scoringTitle}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                      <h3 className="font-display font-bold text-green-400 text-2xl mb-2">+2 to +6</h3>
-                      <p className="font-bold">{copy.scoringValid}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{copy.scoringValidText}</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20">
-                      <h3 className="font-display font-bold text-red-400 text-2xl mb-2">-1</h3>
-                      <p className="font-bold">{copy.scoringInvalid}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{copy.scoringInvalidText}</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
-                      <h3 className="font-display font-bold text-primary text-2xl mb-2">+2</h3>
-                      <p className="font-bold">{copy.scoringLoops}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{copy.scoringLoopsText}</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-accent/10 border border-accent/20">
-                      <h3 className="font-display font-bold text-accent text-2xl mb-2">{copy.scoringSecret}</h3>
-                      <p className="font-bold">{copy.scoringSecret}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{copy.scoringSecretText}</p>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
-                    <h3 className="font-display font-bold mb-3">{copy.playerVariants}</h3>
-                    <div className="space-y-2 text-muted-foreground">
-                      <p>{copy.players2}</p>
-                      <p>{copy.players3}</p>
-                      <p>{copy.players4}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-center pt-4">
-                    <Link to="/local-game">
-                      <Button size="lg" className="font-display">
-                        {copy.cta}
-                        <ArrowRight className="w-5 h-5 ml-2" />
-                      </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+          </Button>
+          <h1 className="mb-3 text-4xl md:text-5xl">{tr('How to play', 'Как се играе')}</h1>
+          <p className="max-w-2xl text-lg text-white/85">
+            {tr(
+              'Build Feynman diagrams: drawings physicists use for particle interactions. Connect particle cards so that their lines meet at vertices that exist in nature. Rarer processes score more.',
+              'Строй диаграми на Файнман – рисунки, с които физиците описват взаимодействията на частиците. Свързвай картите така, че линиите им да се срещат във върхове, които съществуват в природата. По-редките процеси носят повече точки.',
+            )}
+          </p>
+          <nav className="mt-6 flex flex-wrap gap-2 text-sm" aria-label={tr('Contents', 'Съдържание')}>
+            {[
+              ['#demo', tr('Demo', 'Демо')],
+              ['#cards', tr('Cards', 'Карти')],
+              ['#vertices', tr('Vertices', 'Върхове')],
+              ['#turn', tr('A round', 'Рунд')],
+              ['#modes', tr('Game modes', 'Режими')],
+            ].map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25">
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
-      </div>
+      </header>
+
+      <main className="container mx-auto max-w-5xl space-y-14 px-4 py-12">
+        <Section id="demo" title={tr('Watch a turn (2-minute demo)', 'Виж как се играе (демо за 2 минути)')}>
+          <AnimatedDemo />
+        </Section>
+
+        <Section id="cards" title={tr('The 44 particle cards', '44-те карти с частици')}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PARTICLE_TYPES.map(type => {
+              const info = PARTICLES[type];
+              return (
+                <article key={type} className="tq-surface flex gap-4 p-4">
+                  <CardArt card={createCard(type)} width={80} language={language} className="shrink-0" />
+                  <div>
+                    <h3 className="text-lg">
+                      {info.name[language]} <span className="text-muted-foreground">(<PhysicsText text={`${info.symbol}${info.antiSymbol ? ` / ${info.antiSymbol}` : ''}`} />)</span>
+                    </h3>
+                    <p className="text-xs font-medium text-primary">× {info.count} {tr('cards', 'карти')}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{PARTICLE_TEXT[type][lang]}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </Section>
+
+        <Section id="vertices" title={tr('The seven valid vertices', 'Седемте валидни върха')}>
+          <p className="text-muted-foreground">
+            {tr(
+              'A vertex is the point where three card lines meet. Only these seven combinations exist in nature. Charged particles (arrows) must come in pairs whose arrows continue through the vertex.',
+              'Връх е точката, в която се срещат линиите на три карти. Само тези седем комбинации съществуват в природата. Заредените частици (със стрелки) идват по двойки и стрелките им продължават през върха.',
+            )}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {VERTEX_RULES.map(rule => (
+              <article key={rule.label} className="tq-surface p-3">
+                <GameBoard diagram={vertexExample(rule)} cellSize={28} minHeight={140} />
+                <div className="mt-2 flex items-baseline justify-between">
+                  <h3 className="text-lg"><PhysicsText text={rule.label} /></h3>
+                  <span className="font-display text-lg font-bold text-success">+{rule.points}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{rule.description[language]}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <article className="tq-surface p-4">
+              <GameBoard diagram={vertexOf({ type: 'quark', arrow: 'in' }, { type: 'quark', arrow: 'in' }, { type: 'gluon' })} cellSize={22} minHeight={140} />
+              <h3 className="mt-2 text-base">{tr('Invalid complete vertex: −1', 'Невалиден завършен връх: −1')}</h3>
+              <p className="text-xs text-muted-foreground">{tr('Any other combination, or arrows that do not continue.', 'Всяка друга комбинация или стрелки, които не продължават.')}</p>
+            </article>
+            <article className="tq-surface p-4">
+              <GameBoard diagram={vertexOf({ type: 'photon' }, { type: 'photon' })} cellSize={22} minHeight={140} final />
+              <h3 className="mt-2 text-base">{tr('Incomplete, same particle: 0', 'Незавършен, еднакви частици: 0')}</h3>
+              <p className="text-xs text-muted-foreground">{tr('Two of the same particle at an open point are fine.', 'Две еднакви частици в отворена точка са наред.')}</p>
+            </article>
+            <article className="tq-surface p-4">
+              <GameBoard diagram={vertexOf({ type: 'quark', arrow: 'in' }, { type: 'gluon' })} cellSize={22} minHeight={140} final />
+              <h3 className="mt-2 text-base">{tr('Incomplete, different particles: −1', 'Незавършен, различни частици: −1')}</h3>
+              <p className="text-xs text-muted-foreground">{tr('Counted at the end of the game. Single line ends are ignored.', 'Брои се в края на играта. Единични краища на линии не се броят.')}</p>
+            </article>
+          </div>
+        </Section>
+
+        <Section id="turn" title={tr('A round, step by step', 'Един рунд стъпка по стъпка')}>
+          <ol className="grid gap-3 md:grid-cols-2">
+            {[
+              tr('Setup: shuffle the 44 cards. With 3 players remove 5 cards. Each player gets one secret card.', 'Подготовка: разбъркай 44-те карти. При 3 играчи махни 5 карти. Всеки получава една тайна карта.'),
+              tr('Reveal cards in the centre (see the table). The first player takes one and places it in their diagram.', 'Открий карти в центъра (виж таблицата). Първият играч взима една и я поставя в диаграмата си.'),
+              tr('Play continues clockwise; the first player also takes the last card. Then the first-player pawn moves on.', 'Играта продължава по часовниковата стрелка; първият играч взима и последната карта. После жетонът „първи играч“ се предава.'),
+              tr('New cards are revealed and the next round begins, until the pile is empty.', 'Откриват се нови карти и започва следващ рунд, докато тестето свърши.'),
+              tr('Everyone adds their secret card, then incomplete vertices are counted.', 'Всеки добавя тайната си карта и се броят незавършените върхове.'),
+              tr('Most points wins. Ties: fewest invalid vertices, then most 6-, 4-, 3- and 2-point vertices.', 'Печели най-много точки. При равенство: по-малко невалидни върхове, после повече върхове за 6, 4, 3 и 2 точки.'),
+            ].map((text, i) => (
+              <li key={i} className="tq-surface flex gap-3 p-4">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-display font-bold text-primary-foreground">{i + 1}</span>
+                <p className="text-sm">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="tq-surface overflow-x-auto p-4">
+            <table className="w-full text-left text-sm">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="py-1">{tr('Players', 'Играчи')}</th>
+                  <th>{tr('Cards per round', 'Карти на рунд')}</th>
+                  <th>{tr('Rounds', 'Рундове')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(ROUND_TABLE).map(([players, row]) => (
+                  <tr key={players} className="border-t">
+                    <td className="py-1.5 font-semibold">{players}</td>
+                    <td>{row.cards}</td>
+                    <td>{row.rounds}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+
+        <Section id="modes" title={tr('Game modes and variants', 'Режими и варианти')}>
+          <div className="grid gap-4 md:grid-cols-2">
+            <article className="tq-surface space-y-2 p-5">
+              <h3 className="flex items-center gap-2 text-xl"><Swords className="h-5 w-5 text-primary" />{tr('Competitive', 'Състезателен')}</h3>
+              <p className="text-sm text-muted-foreground">
+                {tr('2–4 players, each builds their own diagram. Play locally, against the computer or online.', '2–4 играчи, всеки строи своя диаграма. Играй на едно устройство, срещу компютъра или онлайн.')}
+              </p>
+            </article>
+            <article className="tq-surface space-y-2 p-5">
+              <h3 className="flex items-center gap-2 text-xl"><HeartHandshake className="h-5 w-5 text-accent" />{tr('Cooperative', 'Кооперативен')}</h3>
+              <p className="text-sm text-muted-foreground">
+                {tr(
+                  'Everyone builds one shared diagram. Each player holds 2 secret cards. After playing a card, either draw 1 and discard the top of the pile, or discard your last card and draw 2. Never tell the others your cards! If the final diagram has any invalid vertex, the team loses.',
+                  'Всички строят една обща диаграма. Всеки държи 2 тайни карти. След като изиграеш карта, или теглиш 1 и изхвърляш горната от тестето, или изхвърляш последната си карта и теглиш 2. Не казвай на другите какви карти имаш! Ако крайната диаграма има невалиден връх, отборът губи.',
+                )}
+              </p>
+              <ul className="space-y-0.5 text-xs">
+                {COOP_RATINGS.slice(0, 3).map(r => (
+                  <li key={r.min}>
+                    <span className="font-semibold">≥ {r.min}:</span> {r[language]}
+                  </li>
+                ))}
+              </ul>
+            </article>
+            <article className="tq-surface space-y-2 p-5">
+              <h3 className="flex items-center gap-2 text-xl"><Repeat className="h-5 w-5 text-particle-photon" />{tr('Advanced scoring', 'Разширено точкуване')}</h3>
+              <p className="text-sm text-muted-foreground">
+                {tr('+2 for every closed loop of 6 cards whose 6 vertices are all valid (complete or not).', '+2 за всеки затворен цикъл от 6 карти, чиито 6 върха са валидни (завършени или не).')}
+              </p>
+              <GameBoard diagram={ringOf('photon')} cellSize={20} minHeight={150} />
+            </article>
+            <article className="tq-surface space-y-2 p-5">
+              <h3 className="flex items-center gap-2 text-xl"><Star className="h-5 w-5 text-amber-500" />{tr('Expert scoring', 'Експертно точкуване')}</h3>
+              <p className="text-sm text-muted-foreground">
+                {tr('Bonus points for real physics processes. Only with 2 players or in co-op.', 'Бонус точки за истински физични процеси. Само при 2 играчи или в кооперативен режим.')}
+              </p>
+              <ul className="space-y-1 text-sm">
+                {(Object.keys(MISSION_TEXT) as MissionId[]).map(id => (
+                  <li key={id}>
+                    <span className="font-semibold">{MISSION_TEXT[id][language]}</span>{' '}
+                    <span className="text-muted-foreground">– <PhysicsText text={lang ? MISSION_TEXT[id].descBg : MISSION_TEXT[id].descEn} /></span>
+                  </li>
+                ))}
+              </ul>
+              <GameBoard diagram={ATOM_DIAGRAM} cellSize={20} minHeight={150} />
+            </article>
+          </div>
+        </Section>
+
+        <section className="tq-hero flex flex-col items-center gap-4 rounded-3xl p-8 text-center text-white">
+          <Trophy className="h-10 w-10 text-[hsl(var(--tq-yellow))]" />
+          <h2 className="text-3xl">{tr('Ready to play?', 'Готов ли си?')}</h2>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button asChild size="lg" className="bg-white text-[hsl(var(--tq-indigo))] hover:bg-white/90">
+              <Link to="/ai-game">
+                {tr('Play vs AI', 'Игра срещу ИИ')}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link to="/local-game">{tr('Local game', 'Игра на едно устройство')}</Link>
+            </Button>
+          </div>
+          <p className="max-w-2xl text-xs text-white/70">
+            {tr(
+              'Rules adapted from Tutti Quantum (EPFL+ECAL Lab, University of Geneva, Helvetiq). This is an unofficial educational adaptation with original artwork.',
+              'Правилата са по Tutti Quantum (EPFL+ECAL Lab, Женевски университет, Helvetiq). Това е неофициална образователна адаптация с оригинална графика.',
+            )}
+          </p>
+        </section>
+      </main>
     </div>
   );
 }

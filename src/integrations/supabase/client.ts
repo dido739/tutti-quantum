@@ -28,9 +28,21 @@ if (!SUPABASE_ANON_KEY) {
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
+/** localStorage can be unavailable (private mode, sandboxed previews). */
+function safeStorage(): Storage | undefined {
+  try {
+    const key = '__tq_probe__';
+    window.localStorage.setItem(key, key);
+    window.localStorage.removeItem(key);
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    storage: localStorage,
+    storage: safeStorage(),
     persistSession: true,
     autoRefreshToken: true,
   }

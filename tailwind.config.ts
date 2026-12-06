@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -14,8 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        display: ['Orbitron', 'sans-serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -31,6 +32,7 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
+        success: "hsl(var(--success))",
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
@@ -63,9 +65,9 @@ export default {
         },
         particle: {
           quark: "hsl(var(--particle-quark))",
-          antiquark: "hsl(var(--particle-antiquark))",
+          "quark-light": "hsl(var(--particle-quark-light))",
           electron: "hsl(var(--particle-electron))",
-          positron: "hsl(var(--particle-positron))",
+          "electron-light": "hsl(var(--particle-electron-light))",
           photon: "hsl(var(--particle-photon))",
           gluon: "hsl(var(--particle-gluon))",
           higgs: "hsl(var(--particle-higgs))",
@@ -117,5 +119,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

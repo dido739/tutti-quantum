@@ -31,12 +31,13 @@ export function ParticleBackground() {
     window.addEventListener('resize', resizeCanvas);
 
     // Particle colors matching our design system
+    // Colours of the five particle families on the cards
     const colors = [
-      'rgba(0, 206, 209, 0.6)',  // Primary cyan
-      'rgba(255, 0, 128, 0.4)',   // Accent magenta
-      'rgba(138, 43, 226, 0.3)',  // Secondary purple
-      'rgba(255, 215, 0, 0.4)',   // Photon yellow
-      'rgba(255, 140, 0, 0.3)',   // Gluon orange
+      'rgba(47, 77, 181, 0.45)', // quark blue
+      'rgba(238, 76, 90, 0.4)', // electron coral
+      'rgba(0, 169, 157, 0.4)', // photon teal
+      'rgba(46, 45, 132, 0.4)', // gluon indigo
+      'rgba(255, 210, 31, 0.5)', // Higgs yellow
     ];
 
     // Initialize particles
@@ -71,7 +72,7 @@ export function ParticleBackground() {
 
           if (distance < 150) {
             ctx.beginPath();
-            ctx.strokeStyle = `rgba(0, 206, 209, ${0.1 * (1 - distance / 150)})`;
+            ctx.strokeStyle = `rgba(0, 169, 157, ${0.12 * (1 - distance / 150)})`;
             ctx.lineWidth = 0.5;
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
@@ -127,7 +128,7 @@ export function ParticleBackground() {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none z-0"
-      style={{ opacity: 0.6 }}
+      style={{ opacity: 0.5 }}
     />
   );
 }

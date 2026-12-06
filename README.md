@@ -1,18 +1,20 @@
 # Tutti Quantum
 
-Tutti Quantum is a multiplayer strategy card game inspired by Feynman-style particle interactions.
+An educational digital adaptation of the board game **Tutti Quantum**: players connect elementary-particle cards into Feynman diagrams. Each vertex where three lines meet must be a process that exists in nature; rarer processes score more.
 
-Players build diagrams by placing and rotating particle cards, creating legal vertices for points, and avoiding invalid combinations. The app supports English and Bulgarian UI.
+> Game design: Tutti Quantum by EPFL+ECAL Lab and the University of Geneva (UNSOLVeD), published by Helvetiq. This is an unofficial, non-commercial educational adaptation. **All code and all card artwork in this repository are original** (the cards are drawn as SVG from the game data). The official rulebook and printed artwork are not included.
 
 ## Features
 
-- **Game modes**: Local multiplayer, AI game, and online multiplayer
-- **Rules engine**: Legal placement validation + auto-orient helper
-- **Scoring**: Vertex/connection-based scoring with penalties for invalid combinations
-- **AI**: Difficulty levels with legal-move selection
-- **Realtime online play**: Supabase-backed sessions and sync
-- **Auth**: Supabase email/password authentication
-- **Bilingual UI**: English/Bulgarian language switching
+- **All modes from the rulebook**
+  - Competitive, 2–4 players: hot-seat, against 1–3 AI players, or online (Supabase Realtime)
+  - Cooperative, 1–4 players: one shared diagram, 2 secret cards per hand, keep/swap draw choice, win only with no invalid vertex, rating table from the rules
+  - Advanced scoring: +2 per valid closed loop of 6 cards
+  - Expert scoring: four physics sub-diagrams (atoms, blue sky, Nobel 2004, Higgs discovery)
+- **Faithful rules engine** (`src/game`, pure TypeScript, no React): 44-card deck, straight particle lines between opposite hexagon corners, the seven valid vertices, arrow (charge) continuity, incomplete vertices, secret cards, official turn order and tie-breakers
+- **AI**: easy (random legal move), medium (one of the 3 best), hard (depth-2 expectimax over the unseen cards)
+- **Animated “How to play”** walkthrough, card gallery and vertex examples rendered by the real engine
+- **Light and dark theme** in the colours of the printed game, Bulgarian (default) and English UI
 
 ## Tech Stack
 
@@ -72,17 +74,46 @@ npx supabase db push
 - `npm run build:dev` - development-mode build
 - `npm run preview` - preview built app
 - `npm run lint` - run ESLint
+- `npm run typecheck` - TypeScript check
 - `npm run test` - run tests once
 - `npm run test:watch` - run tests in watch mode
 
 ## Project Structure
 
-- `src/pages` - route pages (`Index`, `LocalGame`, `AIGame`, `OnlineGame`, etc.)
-- `src/components` - reusable UI and gameplay components
-- `src/lib` - core game logic and AI logic
-- `src/contexts` - auth and i18n contexts
-- `src/integrations/supabase` - Supabase client and types
-- `supabase/migrations` - database/RLS migrations
+```
+src/
+  game/                 Pure rules engine (unit tested, no React)
+    types.ts            Domain types
+    particles.ts        Deck composition, the 7 vertex rules, round table, co-op ratings
+    hex.ts              Hexagon geometry (axial coordinates, corners)
+    deck.ts             Deck, shuffle, rotation, arrow direction
+    vertices.ts         Grouping line ends into vertices and validating them
+    placement.ts        Placement rules (adjacent + lines must meet)
+    scoring.ts          Score, loops, expert missions, ranking/tie-breaks
+    competitive.ts      Competitive game state machine (rounds, secret cards)
+    cooperative.ts      Cooperative game state machine
+    ai.ts               Heuristic evaluation and expectimax AI
+    examples.ts         Ready-made diagrams for the tutorial and tests
+    __tests__/          Vitest unit tests
+  features/
+    cards/              SVG card artwork
+    board/              Hex board with legal cells and vertex markers
+    game/               Game tables, hooks (usePlacement, useCompetitiveGame), dialogs
+    tutorial/           Animated demo
+    home/               Home page hero
+    theme/              Light/dark theme
+  pages/                Route pages
+  components/           Shared UI (shadcn/ui) and app-level components
+  contexts/             Auth and i18n
+  integrations/supabase Supabase client and types
+supabase/
+  migrations/           Database, RLS and security migrations
+  functions/            Edge Functions (login-with-username)
+```
+
+## Security notes
+
+- `get_email_for_username` is no longer callable by the browser. Username login goes through the `login-with-username` Edge Function, which never returns the e-mail. Deploy it with `npx supabase functions deploy login-with-username` and apply the new migration with `npx supabase db push`.
 
 ## Notes
 

@@ -2,26 +2,40 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { I18nProvider } from "@/contexts/I18nContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeProvider } from "@/features/theme/ThemeProvider";
 import { SpeedInsights } from "@vercel/speed-insights/react"
 import { Analytics } from "@vercel/analytics/react";
+import { lazy, Suspense } from "react";
 import Index from "./pages/Index";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import LocalGame from "./pages/LocalGame";
-import OnlineGame from "./pages/OnlineGame";
-import AIGame from "./pages/AIGame";
-import HowToPlay from "./pages/HowToPlay";
-import Leaderboard from "./pages/Leaderboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import NotFound from "./pages/NotFound";
+
+// Every other page is loaded on demand to keep the first download small.
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const LocalGame = lazy(() => import("./pages/LocalGame"));
+const OnlineGame = lazy(() => import("./pages/OnlineGame"));
+const AIGame = lazy(() => import("./pages/AIGame"));
+const HowToPlay = lazy(() => import("./pages/HowToPlay"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+const PageFallback = () => (
+  <div className="flex min-h-screen items-center justify-center">
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+  </div>
+);
 
 const queryClient = new QueryClient();
 
+// Static previews (no server rewrites) use hash URLs: VITE_ROUTER=hash.
+const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
+
 const App = () => (
+  <ThemeProvider>
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -29,9 +43,10 @@ const App = () => (
       <Analytics />
       <SpeedInsights />
       <I18nProvider>
-        <BrowserRouter>
+        <Router>
           <AuthProvider>
             <LanguageSwitcher />
+            <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
@@ -46,11 +61,13 @@ const App = () => (
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </AuthProvider>
-        </BrowserRouter>
+        </Router>
       </I18nProvider>
     </TooltipProvider>
   </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;
